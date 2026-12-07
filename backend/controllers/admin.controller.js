@@ -1,7 +1,7 @@
 import 'dotenv/config';
 import jwt from 'jsonwebtoken';
 import bcrypt from 'bcryptjs';
-import { findByEmail } from '../models/user.model.js';
+import { findByEmail } from '../models/admin.model.js';
 
 export async function login(req, res) {
   const { email, password } = req.body ?? {};

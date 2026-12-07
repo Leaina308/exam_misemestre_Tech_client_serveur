@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { verifierToken } from '../middlewares/auth.middleware.js';
+import { verifierToken } from '../middlewares/admin.middleware.js';
 import {
   getStudents, getStudent, createStudent, updateStudent, deleteStudent,
 } from '../controllers/student.controller.js';
