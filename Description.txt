@@ -1,0 +1,16 @@
+Pour creer le projet : 
+    Pour le backend : 
+        mkdir backend
+        cd backend
+        npm init -y
+        npm install express cors
+        npm pkg set type=module
+        npm pkg set scripts.dev="node --watch server.js"
+        npm install jsonwebtoken bcryptjs dotenv : c'est pour l'authentification JWT
+        npm install mysql2 : pour le base de données
+        node scripts/create-admin.js admin@example.com MotDePasse123 pour l'administrateur users
+    Pour le frontend : 
+        npm create vite@latest frontend -- --template react
+        cd frontend
+        npm install
+
