@@ -26,7 +26,7 @@ export async function findEnrollments(studentId) {
 export async function create({ name, email, phone, enrolled_at }) {
   const [result] = await db.query(
     'INSERT INTO students (name, email, phone, enrolled_at) VALUES (?, ?, ?, COALESCE(?, NOW()))',
-    [name, email, phone ?? null, enrolled_at ?? null]
+    [name, email, phone ?? null, enrolled_at ? new Date(enrolled_at) : null]
   );
   return findById(result.insertId);
 }
@@ -34,7 +34,7 @@ export async function create({ name, email, phone, enrolled_at }) {
 export async function update(id, { name, email, phone, enrolled_at }) {
   await db.query(
     'UPDATE students SET name = ?, email = ?, phone = ?, enrolled_at = COALESCE(?, enrolled_at) WHERE id = ?',
-    [name, email, phone ?? null, enrolled_at ?? null, id]
+    [name, email, phone ?? null, enrolled_at ? new Date(enrolled_at) : null, id]
   );
   return findById(id);
 }

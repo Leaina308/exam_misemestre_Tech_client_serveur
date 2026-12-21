@@ -2,29 +2,26 @@ import 'dotenv/config';
 import jwt from 'jsonwebtoken';
 import bcrypt from 'bcryptjs';
 import { findByEmail } from '../models/admin.model.js';
+import { success, fail } from '../utils/response.js';
 
 export async function login(req, res) {
   const { email, password } = req.body ?? {};
 
-  if (typeof email !== 'string' || typeof password !== 'string' || !email || !password) {
-    return res.status(400).json({ message: 'Email et mot de passe requis' });
-  }
+  const errors = {};
+  if (typeof email !== 'string' || !email) errors.email = ["L'email est requis."];
+  if (typeof password !== 'string' || !password) errors.password = ['Le mot de passe est requis.'];
+  if (Object.keys(errors).length) return fail(res, 422, 'Validation échouée', errors);
 
   try {
     const user = await findByEmail(email);
     const valide = user && (await bcrypt.compare(password, user.password));
 
-    if (!valide) {
-      return res.status(401).json({ message: 'Identifiants incorrects' });
-    }
+    if (!valide) return fail(res, 401, 'Identifiants incorrects');
 
-    const token = jwt.sign({ sub: String(user.id) }, process.env.JWT_SECRET, {
-      expiresIn: '1h',
-    });
-
-    res.json({ token });
+    const token = jwt.sign({ sub: String(user.id) }, process.env.JWT_SECRET, { expiresIn: '1h' });
+    success(res, { token }, 'Connexion réussie');
   } catch (error) {
     console.error(error);
-    res.status(500).json({ message: 'Erreur serveur' });
+    fail(res, 500, 'Erreur serveur');
   }
 }

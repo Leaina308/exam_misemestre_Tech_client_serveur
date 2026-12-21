@@ -63,8 +63,8 @@ Créez un fichier `backend/.env` (ne jamais le publier sur GitHub) :
 PORT=5000
 JWT_SECRET=une_longue_cle_secrete_aleatoire
 DB_HOST=localhost
-DB_USER=votre_utilisateur
-DB_PASSWORD=votre_mot_de_passe
+DB_USER=root
+DB_PASSWORD=mon_mot_de_passe
 DB_NAME=schoolformation_bd
 ```
 

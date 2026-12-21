@@ -2,6 +2,7 @@ import express from 'express';
 import cors from 'cors';
 import adminRoutes from './routes/admin.route.js';
 import studentRoutes from './routes/student.route.js';
+import courseRoutes from './routes/course.route.js';
 
 
 const app = express();
@@ -11,6 +12,7 @@ app.use (cors());
 app.use(express.json());
 app.use('/api/v1/auth', adminRoutes);
 app.use('/api/v1/students', studentRoutes);
+app.use('/api/v1/courses', courseRoutes);
 
 app.get ('/api/message', (req, res) => {
     res.json({ message: 'Bonjour, ce message vient du backend!' });

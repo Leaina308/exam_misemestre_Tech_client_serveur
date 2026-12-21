@@ -14,3 +14,43 @@ Pour creer le projet :
         cd frontend
         npm install
 
+Pour tester l'API sur backend : 
+Login :  
+    POST: http://localhost:5000/api/v1/auth/login
+          { "email": "admin@example.com", "password": "MotDePasse123" }
+          avecj token : Copions le token dans authorization puis bearer et collons.
+Etudiant : 
+    GET: /api/v1/students?page=1&per_page=5
+    POST: /api/v1/students
+        { "name": "Rakoto Jean", "email": "rakoto@example.com", "phone": "0340000000" }
+        Creation d'Etudiant
+    GET: /api/v1/students/{id}
+        Show destails
+    PUT: /api/v1/students/{id}
+        { "name": "Rakoto Modifié", "email": "rakoto@example.com" }
+    DELETE: /api/v1/students/{id}
+Cours : 
+    GET: /api/v1/courses
+        Affichage de cours (Lister)
+    POST: /api/v1/courses
+        {
+            "title": "React pour débutants",
+            "description": "Apprenez React pas à pas",
+            "price": 50000,
+            "duration_hours": 20,
+            "instructor_id": {id}
+        }
+        Creation d'un cours
+    GET: /api/v1/courses/{id}
+        Destails d'un cours
+    PUT: /api/v1/courses/{id}
+        {
+            "title": "React pour débutants",
+            "description": "Apprenez React pas à pas",
+            "price": 30000,
+            "duration_hours": 20,
+            "instructor_id": {id}
+        }
+        Modification
+    DELETE: /api/v1/courses/{id}
+        Suppression
