@@ -54,3 +54,17 @@ Cours :
         Modification
     DELETE: /api/v1/courses/{id}
         Suppression
+instructor :
+    POST : /api/v1/instructors
+        {"name":"Hery Rado","email":"hery@example.com","specialty":"Réseaux"}
+        Creation
+    GET: /api/v1/instructors
+        Liste de formateur
+Incription : 
+    POST : /api/v1/enrollments
+        {"student_id":{id},"course_id":{id}}
+        Incription d'un Etudiant dans un Cours
+    PATCH : api/v1/enrollments/{id}/complete
+        Passer le statut à 'completed'
+    GET : /api/v1/enrollments
+        Liste des enrollments    
