@@ -1,4 +1,4 @@
-Pour creer le projet : 
+Pour Lancer le projet le projet : 
     Pour le backend : 
         mkdir backend
         cd backend
@@ -9,6 +9,7 @@ Pour creer le projet :
         npm install jsonwebtoken bcryptjs dotenv : c'est pour l'authentification JWT
         npm install mysql2 : pour le base de données
         node scripts/create-admin.js admin@example.com MotDePasse123 pour l'administrateur users
+        node scripts/seed.js : Pour lancer le seeders.
     Pour le frontend : 
         npm create vite@latest frontend -- --template react
         cd frontend
@@ -68,3 +69,15 @@ Incription :
         Passer le statut à 'completed'
     GET : /api/v1/enrollments
         Liste des enrollments    
+YOUR_API_KEY_HERE
+OpenAI : 
+    POST : /api/v1/courses/{id}/generate-description
+        Faite une description
+    GET : /api/v1/courses/{id}/description
+        Retourne la description generer
+Webhook : 
+    POST : /api/v1/webhooks/payment
+
+Pourla documentation : 
+    Installer swagger : npm install swagger-ui-express yaml
+    Lien de swagger : http://localhost:5000/api-docs

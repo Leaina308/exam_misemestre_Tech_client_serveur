@@ -1,0 +1,993 @@
+openapi: 3.0.3
+info:
+  title: API École de Formation
+  version: 1.0.0
+  description: |
+    API REST de gestion d'une école de formation : étudiants, formateurs, cours et inscriptions.
+
+    **Authentification** : appelez `POST /auth/login`, copiez le `token` de la réponse, puis cliquez sur le bouton
+    **Authorize** (cadenas) et collez-le. Les routes marquées d'un cadenas exigent ce jeton (valable 1 heure).
+
+    **Format des réponses** : `{ success, data, message }`. Les listes ajoutent `meta` (pagination).
+    Les erreurs renvoient `{ success: false, message, errors? }`.
+servers:
+  - url: http://localhost:5000/api/v1
+    description: Serveur local
+
+tags:
+  - name: Authentification
+  - name: Students
+    description: Gestion des étudiants (toutes les routes sont protégées)
+  - name: Courses
+    description: Catalogue des cours (lecture publique, écriture protégée)
+  - name: Instructors
+    description: Formateurs (lecture publique, création protégée)
+  - name: Enrollments
+    description: Inscriptions des étudiants aux cours (toutes les routes sont protégées)
+  - name: Description IA
+    description: Description marketing d'un cours générée par une IA
+  - name: Webhooks
+    description: Confirmation de paiement (authentifiée par signature)
+
+paths:
+  /auth/login:
+    post:
+      tags: [Authentification]
+      summary: Connexion
+      description: Retourne un jeton JWT valable 1 heure.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Connexion réussie
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginResponse'
+        '401':
+          description: Identifiants incorrects
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                success: false
+                message: Identifiants incorrects
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  /students:
+    get:
+      tags: [Students]
+      summary: Liste des étudiants
+      description: Liste paginée, avec filtre sur le nom.
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PerPage'
+        - name: name
+          in: query
+          description: Filtre sur le nom (recherche partielle)
+          schema:
+            type: string
+            example: rako
+      responses:
+        '200':
+          description: Liste paginée des étudiants
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StudentListResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      tags: [Students]
+      summary: Créer un étudiant
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StudentInput'
+      responses:
+        '201':
+          description: Étudiant créé
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StudentResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  /students/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [Students]
+      summary: Détail d'un étudiant
+      description: Retourne l'étudiant avec la liste de ses inscriptions (`enrollments`).
+      responses:
+        '200':
+          description: Étudiant et ses inscriptions
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StudentDetailResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      tags: [Students]
+      summary: Modifier un étudiant
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StudentInput'
+      responses:
+        '200':
+          description: Étudiant modifié
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StudentResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+    delete:
+      tags: [Students]
+      summary: Supprimer un étudiant
+      description: Impossible si l'étudiant a des inscriptions (422).
+      responses:
+        '204':
+          description: Étudiant supprimé (pas de contenu)
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  /courses:
+    get:
+      tags: [Courses]
+      summary: Liste des cours
+      description: Liste paginée, avec filtre par formateur et tri par prix. Route publique.
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PerPage'
+        - name: instructor_id
+          in: query
+          description: Ne garder que les cours de ce formateur
+          schema:
+            type: integer
+            example: 1
+        - name: sort
+          in: query
+          description: Champ de tri (par défaut, ordre de création)
+          schema:
+            type: string
+            enum: [price]
+        - name: direction
+          in: query
+          description: Sens du tri
+          schema:
+            type: string
+            enum: [asc, desc]
+            default: asc
+      responses:
+        '200':
+          description: Liste paginée des cours
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CourseListResponse'
+    post:
+      tags: [Courses]
+      summary: Créer un cours
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CourseInput'
+      responses:
+        '201':
+          description: Cours créé
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CourseResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  /courses/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [Courses]
+      summary: Détail d'un cours
+      description: Retourne le cours avec son formateur (`instructor`) et le nombre d'inscriptions (`enrollments_count`). Route publique.
+      security: []
+      responses:
+        '200':
+          description: Détail du cours
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CourseDetailResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      tags: [Courses]
+      summary: Modifier un cours
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CourseInput'
+      responses:
+        '200':
+          description: Cours modifié
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CourseResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+    delete:
+      tags: [Courses]
+      summary: Supprimer un cours
+      description: Bloqué (422) si des inscriptions actives existent.
+      responses:
+        '204':
+          description: Cours supprimé (pas de contenu)
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          description: Suppression impossible (inscriptions actives ou liées)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                success: false
+                message: 'Impossible de supprimer ce cours : 1 inscription(s) active(s) existent.'
+
+  /courses/{id}/generate-description:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      tags: [Description IA]
+      summary: Générer la description d'un cours
+      description: |
+        Génère une description marketing (titre, durée et spécialité du formateur) et l'enregistre.
+        Si le cours a déjà une description, elle est renvoyée sans rappeler l'IA (`generated: false`).
+      responses:
+        '200':
+          description: Description générée ou déjà existante
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DescriptionResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          description: Service IA indisponible
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                success: false
+                message: 'Service IA indisponible : le fournisseur a répondu avec le code 401'
+
+  /courses/{id}/description:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [Description IA]
+      summary: Lire la description d'un cours
+      description: Route publique. Retourne 404 si le cours n'a pas encore de description.
+      security: []
+      responses:
+        '200':
+          description: Description du cours
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DescriptionResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /instructors:
+    get:
+      tags: [Instructors]
+      summary: Liste des formateurs
+      description: Liste paginée. Route publique.
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PerPage'
+      responses:
+        '200':
+          description: Liste paginée des formateurs
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InstructorListResponse'
+    post:
+      tags: [Instructors]
+      summary: Créer un formateur
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InstructorInput'
+      responses:
+        '201':
+          description: Formateur créé
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InstructorResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  /enrollments:
+    get:
+      tags: [Enrollments]
+      summary: Liste des inscriptions
+      description: Liste paginée, avec filtres sur le statut et le paiement.
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PerPage'
+        - name: status
+          in: query
+          description: Filtre sur le statut
+          schema:
+            $ref: '#/components/schemas/EnrollmentStatus'
+        - name: payment_status
+          in: query
+          description: Filtre sur le paiement
+          schema:
+            $ref: '#/components/schemas/PaymentStatus'
+      responses:
+        '200':
+          description: Liste paginée des inscriptions
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EnrollmentListResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+    post:
+      tags: [Enrollments]
+      summary: Inscrire un étudiant à un cours
+      description: L'inscription est créée avec le statut `pending` et le paiement `unpaid`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EnrollmentInput'
+      responses:
+        '201':
+          description: Inscription créée
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EnrollmentResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  /enrollments/{id}/complete:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    patch:
+      tags: [Enrollments]
+      summary: Terminer une inscription
+      description: Passe le statut de l'inscription à `completed`.
+      responses:
+        '200':
+          description: Inscription terminée
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EnrollmentResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /webhooks/payment:
+    post:
+      tags: [Webhooks]
+      summary: Confirmation de paiement
+      description: |
+        Reçoit une confirmation de paiement simulée. La requête n'utilise pas de jeton : elle est authentifiée
+        par la signature `X-Webhook-Signature`, égale à `sha256=` suivi du HMAC-SHA256 du corps brut
+        calculé avec `WEBHOOK_SECRET`. Pour l'événement `payment.succeeded`, l'inscription passe à
+        `payment_status = paid` et `status = active`.
+      security: []
+      parameters:
+        - name: X-Webhook-Signature
+          in: header
+          required: true
+          description: '`sha256=` + HMAC-SHA256 hexadécimal du corps brut'
+          schema:
+            type: string
+            example: sha256=45709cb51a94d71602791dc68a9e7b474d7ddaa505add3dc6dfd419cd5fedf18
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WebhookPayload'
+      responses:
+        '200':
+          description: Événement reçu
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WebhookResponse'
+        '401':
+          description: Signature absente ou invalide
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                success: false
+                message: Signature invalide
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Jeton obtenu avec `POST /auth/login`.
+
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      description: Identifiant de la ressource
+      schema:
+        type: integer
+        example: 1
+    Page:
+      name: page
+      in: query
+      description: Numéro de page
+      schema:
+        type: integer
+        minimum: 1
+        default: 1
+    PerPage:
+      name: per_page
+      in: query
+      description: Nombre d'éléments par page (100 au maximum)
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 15
+
+  responses:
+    Unauthorized:
+      description: Jeton manquant, invalide ou expiré
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            success: false
+            message: Token manquant
+    NotFound:
+      description: Ressource introuvable
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            success: false
+            message: Introuvable
+    ValidationError:
+      description: Validation échouée
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            success: false
+            message: Validation échouée
+            errors:
+              email:
+                - L'email est déjà utilisé.
+    Conflict:
+      description: Conflit (doublon)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            success: false
+            message: Cet étudiant est déjà inscrit à ce cours.
+
+  schemas:
+    ErrorResponse:
+      type: object
+      required: [success, message]
+      properties:
+        success:
+          type: boolean
+          example: false
+        message:
+          type: string
+          example: Validation échouée
+        errors:
+          type: object
+          description: Détail des erreurs par champ (présent pour les erreurs 422)
+          additionalProperties:
+            type: array
+            items:
+              type: string
+
+    PaginationMeta:
+      type: object
+      required: [total, current_page, last_page, per_page]
+      properties:
+        total:
+          type: integer
+          example: 24
+        current_page:
+          type: integer
+          example: 1
+        last_page:
+          type: integer
+          example: 2
+        per_page:
+          type: integer
+          example: 15
+
+    EnrollmentStatus:
+      type: string
+      enum: [pending, active, completed]
+    PaymentStatus:
+      type: string
+      enum: [unpaid, paid]
+
+    Student:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        name:
+          type: string
+          example: Rakoto Jean
+        email:
+          type: string
+          format: email
+          example: rakoto@mail.mg
+        phone:
+          type: string
+          nullable: true
+          example: '0340000001'
+        enrolled_at:
+          type: string
+          format: date-time
+          example: '2026-09-01T00:00:00.000Z'
+        created_at:
+          type: string
+          format: date-time
+    StudentInput:
+      type: object
+      required: [name, email]
+      properties:
+        name:
+          type: string
+          example: Rakoto Jean
+        email:
+          type: string
+          format: email
+          example: rakoto@mail.mg
+        phone:
+          type: string
+          nullable: true
+          example: '0340000001'
+        enrolled_at:
+          type: string
+          format: date
+          description: Date d'inscription (aujourd'hui par défaut)
+          example: '2026-09-01'
+    StudentDetail:
+      allOf:
+        - $ref: '#/components/schemas/Student'
+        - type: object
+          properties:
+            enrollments:
+              type: array
+              items:
+                $ref: '#/components/schemas/Enrollment'
+
+    Instructor:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        name:
+          type: string
+          example: Rabe Marie
+        email:
+          type: string
+          format: email
+          example: rabe@ecole.mg
+        specialty:
+          type: string
+          example: Développement web
+        created_at:
+          type: string
+          format: date-time
+    InstructorInput:
+      type: object
+      required: [name, email, specialty]
+      properties:
+        name:
+          type: string
+          example: Rabe Marie
+        email:
+          type: string
+          format: email
+          example: rabe@ecole.mg
+        specialty:
+          type: string
+          example: Développement web
+
+    Course:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        title:
+          type: string
+          example: React pour débutants
+        description:
+          type: string
+          description: Chaîne vide tant qu'aucune description n'existe
+          example: ''
+        price:
+          type: number
+          example: 50000
+        duration_hours:
+          type: integer
+          example: 20
+        instructor_id:
+          type: integer
+          example: 1
+        created_at:
+          type: string
+          format: date-time
+    CourseInput:
+      type: object
+      required: [title, price, duration_hours, instructor_id]
+      properties:
+        title:
+          type: string
+          example: React pour débutants
+        description:
+          type: string
+          nullable: true
+          example: Apprenez React pas à pas
+        price:
+          type: number
+          minimum: 0
+          example: 50000
+        duration_hours:
+          type: integer
+          minimum: 1
+          example: 20
+        instructor_id:
+          type: integer
+          description: Identifiant d'un formateur existant
+          example: 1
+    CourseDetail:
+      allOf:
+        - $ref: '#/components/schemas/Course'
+        - type: object
+          properties:
+            instructor:
+              type: object
+              nullable: true
+              properties:
+                id:
+                  type: integer
+                name:
+                  type: string
+                email:
+                  type: string
+                specialty:
+                  type: string
+            enrollments_count:
+              type: integer
+              example: 3
+
+    Enrollment:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        student_id:
+          type: integer
+          example: 1
+        course_id:
+          type: integer
+          example: 1
+        status:
+          $ref: '#/components/schemas/EnrollmentStatus'
+        payment_status:
+          $ref: '#/components/schemas/PaymentStatus'
+        created_at:
+          type: string
+          format: date-time
+    EnrollmentInput:
+      type: object
+      required: [student_id, course_id]
+      properties:
+        student_id:
+          type: integer
+          example: 1
+        course_id:
+          type: integer
+          example: 1
+    EnrollmentListItem:
+      allOf:
+        - $ref: '#/components/schemas/Enrollment'
+        - type: object
+          properties:
+            student_name:
+              type: string
+              nullable: true
+              example: Rakoto Jean
+            course_title:
+              type: string
+              nullable: true
+              example: React pour débutants
+
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          format: email
+          example: admin@example.com
+        password:
+          type: string
+          format: password
+          example: MotDePasse123
+    LoginResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        data:
+          type: object
+          properties:
+            token:
+              type: string
+              example: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+        message:
+          type: string
+          example: Connexion réussie
+
+    DescriptionResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        data:
+          type: object
+          properties:
+            course_id:
+              type: integer
+              example: 1
+            description:
+              type: string
+              example: Maîtrisez React en 20 heures avec un formateur expert du web.
+            generated:
+              type: boolean
+              description: true si la description vient d'être générée, false si elle existait déjà
+        message:
+          type: string
+          example: Description générée
+
+    WebhookPayload:
+      type: object
+      required: [event, data]
+      properties:
+        event:
+          type: string
+          example: payment.succeeded
+        data:
+          type: object
+          required: [enrollment_id]
+          properties:
+            enrollment_id:
+              type: integer
+              example: 2
+            amount:
+              type: number
+              example: 5000
+            currency:
+              type: string
+              example: eur
+            paid_at:
+              type: string
+              format: date-time
+              example: '2026-04-23T10:00:00Z'
+    WebhookResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        received:
+          type: boolean
+          example: true
+
+    StudentResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        data:
+          $ref: '#/components/schemas/Student'
+        message:
+          type: string
+    StudentDetailResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        data:
+          $ref: '#/components/schemas/StudentDetail'
+        message:
+          type: string
+    StudentListResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Student'
+        meta:
+          $ref: '#/components/schemas/PaginationMeta'
+    CourseResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        data:
+          $ref: '#/components/schemas/Course'
+        message:
+          type: string
+    CourseDetailResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        data:
+          $ref: '#/components/schemas/CourseDetail'
+        message:
+          type: string
+    CourseListResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Course'
+        meta:
+          $ref: '#/components/schemas/PaginationMeta'
+    InstructorResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        data:
+          $ref: '#/components/schemas/Instructor'
+        message:
+          type: string
+    InstructorListResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Instructor'
+        meta:
+          $ref: '#/components/schemas/PaginationMeta'
+    EnrollmentResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        data:
+          $ref: '#/components/schemas/Enrollment'
+        message:
+          type: string
+    EnrollmentListResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/EnrollmentListItem'
+        meta:
+          $ref: '#/components/schemas/PaginationMeta'
+
+security:
+  - BearerAuth: []

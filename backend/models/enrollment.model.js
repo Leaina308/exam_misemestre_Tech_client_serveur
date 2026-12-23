@@ -60,3 +60,10 @@ export async function complete(id) {
   await db.query("UPDATE enrollments SET status = 'completed' WHERE id = ?", [id]);
   return findById(id);
 }
+export async function markPaid(id) {
+  await db.query(
+    "UPDATE enrollments SET payment_status = 'paid', status = 'active' WHERE id = ?",
+    [id]
+  );
+  return findById(id);
+}

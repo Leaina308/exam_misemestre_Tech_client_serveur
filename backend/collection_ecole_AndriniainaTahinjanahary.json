@@ -1,0 +1,815 @@
+{
+  "info": {
+    "name": "Examen — École de Formation — ANDRINIAINA Tahinjanahary",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Authentification",
+      "item": [
+        {
+          "name": "Login",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/auth/login",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\": \"{{email}}\", \"password\": \"{{password}}\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Token reçu', () => { const r = pm.response.json(); const k = r.token ?? r.data?.token; pm.expect(k).to.be.a('string'); pm.environment.set('token', k); });",
+                  ""
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Students",
+      "item": [
+        {
+          "name": "Liste students",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/students",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('data est un tableau', () => { const d = pm.response.json().data ?? pm.response.json(); pm.expect(d).to.be.an('array'); });",
+                  ""
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Créer student",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/students",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"name\": \"Test Etudiant\", \"email\": \"test{{uniq}}@mail.mg\", \"phone\": \"0340000009\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "pm.test('id généré', () => { const d = pm.response.json().data ?? pm.response.json(); pm.expect(d.id ?? d.insertId).to.exist; });",
+                  "{ const r = pm.response.json(); const d = r.data ?? r; pm.environment.set('student_id', d.id ?? d.insertId); }",
+                  ""
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.environment.set('uniq', Date.now());"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Student par ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/students/{{student_id}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('enrollments présents', () => { const d = pm.response.json().data ?? pm.response.json(); pm.expect(d.enrollments).to.be.an('array'); });",
+                  "pm.test('Bon identifiant', () => { const d = pm.response.json().data ?? pm.response.json(); pm.expect(String(d.id)).to.eql(String(pm.environment.get('student_id'))); });",
+                  ""
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Modifier student",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/students/{{student_id}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"name\": \"Test Etudiant\", \"email\": \"test{{uniq}}@mail.mg\", \"phone\": \"0341111111\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Champ modifié', () => { const d = pm.response.json().data ?? pm.response.json(); pm.expect(d.phone).to.eql('0341111111'); });",
+                  ""
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete student",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{base_url}}/students/{{student_id}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 204', () => pm.response.to.have.status(204));",
+                  "pm.test('Réponse sans contenu', () => { pm.expect(pm.response.text()).to.eql(''); });",
+                  ""
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Courses",
+      "item": [
+        {
+          "name": "Liste courses",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/courses",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('data est un tableau', () => { const d = pm.response.json().data ?? pm.response.json(); pm.expect(d).to.be.an('array'); });",
+                  ""
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Créer course",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/courses",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"title\": \"Cours test\", \"description\": \"Description test\", \"price\": 50000, \"duration_hours\": 20, \"instructor_id\": 1}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "pm.test('id généré', () => { const d = pm.response.json().data ?? pm.response.json(); pm.expect(d.id ?? d.insertId).to.exist; });",
+                  "{ const r = pm.response.json(); const d = r.data ?? r; pm.environment.set('course_id', d.id ?? d.insertId); }",
+                  ""
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Course par ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/courses/{{course_id}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Bon identifiant', () => { const d = pm.response.json().data ?? pm.response.json(); pm.expect(String(d.id)).to.eql(String(pm.environment.get('course_id'))); });",
+                  ""
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Modifier course",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/courses/{{course_id}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"title\": \"Cours modifié\", \"description\": \"Description test\", \"price\": 50000, \"duration_hours\": 20, \"instructor_id\": 1}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Champ modifié', () => { const d = pm.response.json().data ?? pm.response.json(); pm.expect(d.title).to.eql('Cours modifié'); });",
+                  ""
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete course",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{base_url}}/courses/{{course_id}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 204', () => pm.response.to.have.status(204));",
+                  "pm.test('Réponse sans contenu', () => { pm.expect(pm.response.text()).to.eql(''); });",
+                  ""
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Instructors",
+      "item": [
+        {
+          "name": "Liste instructors",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/instructors",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('data est un tableau', () => { const d = pm.response.json().data ?? pm.response.json(); pm.expect(d).to.be.an('array'); });",
+                  ""
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Créer instructor",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/instructors",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"name\": \"Formateur Test\", \"email\": \"prof{{uniq}}@mail.mg\", \"specialty\": \"Développement web\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "pm.test('id généré', () => { const d = pm.response.json().data ?? pm.response.json(); pm.expect(d.id ?? d.insertId).to.exist; });",
+                  ""
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.environment.set('uniq', Date.now());"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Enrollments",
+      "item": [
+        {
+          "name": "Inscrire",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/enrollments",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"student_id\": {{student_id}}, \"course_id\": {{course_id}}}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "pm.test('id généré', () => { const d = pm.response.json().data ?? pm.response.json(); pm.expect(d.id ?? d.insertId).to.exist; });",
+                  "{ const r = pm.response.json(); const d = r.data ?? r; pm.environment.set('enrollment_id', d.id ?? d.insertId); }",
+                  "pm.test('Réponse en moins de 3 s', () => { pm.expect(pm.response.responseTime).to.be.below(3000); });",
+                  ""
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.environment.set('course_id', 1);",
+                  "pm.sendRequest({ url: pm.environment.get('base_url') + '/students', method: 'POST',",
+                  "  header: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + pm.environment.get('token') },",
+                  "  body: { mode: 'raw', raw: JSON.stringify({ name: 'Test Inscription', email: 'ins' + Date.now() + '@mail.mg', phone: '0340000008' }) }",
+                  "}, (err, res) => { const r = res.json(); const d = r.data ?? r; pm.environment.set('student_id', d.id ?? d.insertId); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Doublon",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/enrollments",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"student_id\": {{student_id}}, \"course_id\": {{course_id}}}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 409', () => pm.response.to.have.status(409));",
+                  "pm.test('success est false', () => { pm.expect(pm.response.json().success).to.eql(false); });",
+                  ""
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Complete",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": "{{base_url}}/enrollments/{{enrollment_id}}/complete",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('status completed', () => { const d = pm.response.json().data ?? pm.response.json(); pm.expect(d.status).to.eql('completed'); });",
+                  ""
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Liste enrollments",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/enrollments",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('data est un tableau', () => { const d = pm.response.json().data ?? pm.response.json(); pm.expect(d).to.be.an('array'); });",
+                  ""
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Description IA",
+      "item": [
+        {
+          "name": "Générer description",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{base_url}}/courses/{{course_id}}/generate-description",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('description présente', () => { const d = pm.response.json().data ?? pm.response.json(); pm.expect(d.description).to.be.a('string').and.not.empty; });",
+                  ""
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.environment.set('course_id', 1);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Lire description",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/courses/{{course_id}}/description",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('description présente', () => { const d = pm.response.json().data ?? pm.response.json(); pm.expect(d.description).to.be.a('string').and.not.empty; });",
+                  ""
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Webhooks",
+      "item": [
+        {
+          "name": "Paiement réussi",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Webhook-Signature",
+                "value": "{{signature}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/webhooks/payment",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"event\":\"payment.succeeded\",\"data\":{\"enrollment_id\":{{enrollment_id}},\"amount\":5000,\"currency\":\"eur\",\"paid_at\":\"2026-04-23T10:00:00Z\"}}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('received est true', () => { pm.expect(pm.response.json().received).to.eql(true); });",
+                  ""
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const h = CryptoJS.HmacSHA256(pm.variables.replaceIn(pm.request.body.raw), pm.environment.get('webhook_secret'));",
+                  "pm.environment.set('signature', 'sha256=' + h.toString());"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sans signature",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/webhooks/payment",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"event\":\"payment.succeeded\",\"data\":{\"enrollment_id\":{{enrollment_id}},\"amount\":5000,\"currency\":\"eur\",\"paid_at\":\"2026-04-23T10:00:00Z\"}}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 401', () => pm.response.to.have.status(401));",
+                  "pm.test('success est false', () => { pm.expect(pm.response.json().success).to.eql(false); });",
+                  ""
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

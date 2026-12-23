@@ -27,6 +27,11 @@ export default function Courses() {
   if (instructorQ.trim()) params.set('instructor_id', instructorQ.trim());
   const { data, meta, loading, error, reload } = useApi(`/courses?${params}`);
 
+  // Liste des formateurs (filtre, formulaire, affichage du nom)
+  const instructorsApi = useApi('/instructors?page=1&per_page=100');
+  const instructors = instructorsApi.data || [];
+  const names = Object.fromEntries(instructors.map((i) => [i.id, i.name]));
+
   const [form, setForm] = useState(null);
   const [detailId, setDetailId] = useState(null);
   const [toDelete, setToDelete] = useState(null);
@@ -64,15 +69,18 @@ export default function Courses() {
       </header>
 
       <div className="toolbar">
-        <input
-          type="number"
-          min="1"
-          className="search search-narrow"
-          placeholder="N° du formateur"
-          aria-label="Filtrer par numéro de formateur"
+        <select
           value={instructor}
           onChange={(e) => setInstructor(e.target.value)}
-        />
+          aria-label="Filtrer par formateur"
+        >
+          <option value="">Tous les formateurs</option>
+          {instructors.map((i) => (
+            <option key={i.id} value={i.id}>
+              {i.name}
+            </option>
+          ))}
+        </select>
         <select value={sort} onChange={(e) => setSort(e.target.value)} aria-label="Trier les cours">
           {Object.entries(SORTS).map(([key, s]) => (
             <option key={key} value={key}>
@@ -107,7 +115,7 @@ export default function Courses() {
                 </td>
                 <td className="num">{money(c.price)}</td>
                 <td className="num">{c.duration_hours} h</td>
-                <td>n° {c.instructor_id}</td>
+                <td>{names[c.instructor_id] ?? `n° ${c.instructor_id}`}</td>
                 <td className="col-actions">
                   <button className="btn btn-ghost btn-sm" onClick={() => setForm({ course: c })}>
                     Modifier
@@ -131,7 +139,14 @@ export default function Courses() {
 
       <Pagination meta={meta} onPage={setPage} />
 
-      {form && <CourseForm course={form.course} onClose={() => setForm(null)} onSaved={saved} />}
+      {form && (
+        <CourseForm
+          course={form.course}
+          instructors={instructors}
+          onClose={() => setForm(null)}
+          onSaved={saved}
+        />
+      )}
       {detailId && <CourseDetail id={detailId} onClose={() => setDetailId(null)} />}
       {toDelete && (
         <Modal title="Supprimer le cours" onClose={() => setToDelete(null)}>
@@ -153,7 +168,7 @@ export default function Courses() {
   );
 }
 
-function CourseForm({ course, onClose, onSaved }) {
+function CourseForm({ course, instructors, onClose, onSaved }) {
   const [v, setV] = useState({
     title: course?.title ?? '',
     description: course?.description ?? '',
@@ -199,17 +214,24 @@ function CourseForm({ course, onClose, onSaved }) {
         <Field label="Description" error={errors.description}>
           <textarea rows="3" value={v.description} onChange={set('description')} />
         </Field>
-        <div className="grid-3">
+        <div className="grid-2">
           <Field label="Prix (Ar)" error={errors.price}>
             <input type="number" min="0" step="any" value={v.price} onChange={set('price')} />
           </Field>
           <Field label="Durée (heures)" error={errors.duration_hours}>
             <input type="number" min="1" step="1" value={v.duration_hours} onChange={set('duration_hours')} />
           </Field>
-          <Field label="N° du formateur" error={errors.instructor_id}>
-            <input type="number" min="1" step="1" value={v.instructor_id} onChange={set('instructor_id')} />
-          </Field>
         </div>
+        <Field label="Formateur" error={errors.instructor_id}>
+          <select value={v.instructor_id} onChange={set('instructor_id')}>
+            <option value="">Choisir un formateur</option>
+            {instructors.map((i) => (
+              <option key={i.id} value={i.id}>
+                {i.name} ({i.specialty})
+              </option>
+            ))}
+          </select>
+        </Field>
         <div className="form-actions">
           <button type="button" className="btn btn-ghost" onClick={onClose}>
             Annuler

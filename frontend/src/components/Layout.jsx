@@ -5,6 +5,8 @@ const links = [
   { to: '/', label: 'Tableau de bord', end: true },
   { to: '/students', label: 'Étudiants' },
   { to: '/courses', label: 'Cours' },
+  { to: '/instructors', label: 'Formateurs' },
+  { to: '/enrollments', label: 'Inscriptions' },
 ];
 
 export default function Layout() {

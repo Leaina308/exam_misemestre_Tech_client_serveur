@@ -48,7 +48,7 @@ export async function instructorExists(id) {
 export async function create({ title, description, price, duration_hours, instructor_id }) {
   const [result] = await db.query(
     'INSERT INTO courses (title, description, price, duration_hours, instructor_id) VALUES (?, ?, ?, ?, ?)',
-    [title, description ?? null, price, duration_hours, instructor_id]
+    [title, description ?? '', price, duration_hours, instructor_id]
   );
   return findById(result.insertId);
 }
@@ -56,7 +56,7 @@ export async function create({ title, description, price, duration_hours, instru
 export async function update(id, { title, description, price, duration_hours, instructor_id }) {
   await db.query(
     'UPDATE courses SET title = ?, description = ?, price = ?, duration_hours = ?, instructor_id = ? WHERE id = ?',
-    [title, description ?? null, price, duration_hours, instructor_id, id]
+    [title, description ?? '', price, duration_hours, instructor_id, id]
   );
   return findById(id);
 }
@@ -72,4 +72,7 @@ export async function countActiveEnrollments(id) {
 export async function remove(id) {
   const [result] = await db.query('DELETE FROM courses WHERE id = ?', [id]);
   return result.affectedRows > 0;
+}
+export async function setDescription(id, description) {
+  await db.query('UPDATE courses SET description = ? WHERE id = ?', [description, id]);
 }

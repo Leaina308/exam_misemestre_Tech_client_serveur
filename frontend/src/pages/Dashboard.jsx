@@ -5,6 +5,9 @@ import { date, money } from '../format.js';
 export default function Dashboard() {
   const students = useApi('/students?page=1&per_page=5');
   const courses = useApi('/courses?page=1&per_page=5');
+  const instructors = useApi('/instructors?page=1&per_page=1');
+  const enrollments = useApi('/enrollments?page=1&per_page=1');
+  const total = (r) => (r.meta ? r.meta.total : '–');
 
   return (
     <>
@@ -17,12 +20,20 @@ export default function Dashboard() {
 
       <section className="ledger" aria-label="Chiffres clés">
         <Link to="/students" className="ledger-item">
-          <span className="ledger-value">{students.meta ? students.meta.total : '–'}</span>
-          <span className="ledger-label">étudiants inscrits</span>
+          <span className="ledger-value">{total(students)}</span>
+          <span className="ledger-label">étudiants</span>
         </Link>
         <Link to="/courses" className="ledger-item ledger-accent">
-          <span className="ledger-value">{courses.meta ? courses.meta.total : '–'}</span>
-          <span className="ledger-label">cours proposés</span>
+          <span className="ledger-value">{total(courses)}</span>
+          <span className="ledger-label">cours</span>
+        </Link>
+        <Link to="/instructors" className="ledger-item">
+          <span className="ledger-value">{total(instructors)}</span>
+          <span className="ledger-label">formateurs</span>
+        </Link>
+        <Link to="/enrollments" className="ledger-item">
+          <span className="ledger-value">{total(enrollments)}</span>
+          <span className="ledger-label">inscriptions</span>
         </Link>
       </section>
 

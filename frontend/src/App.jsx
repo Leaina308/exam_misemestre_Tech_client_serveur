@@ -5,6 +5,8 @@ import Login from './pages/Login.jsx';
 import Dashboard from './pages/Dashboard.jsx';
 import Students from './pages/Students.jsx';
 import Courses from './pages/Courses.jsx';
+import Instructors from './pages/Instructors.jsx';
+import Enrollments from './pages/Enrollments.jsx';
 
 function Protected({ children }) {
   const { token } = useAuth();
@@ -27,6 +29,8 @@ export default function App() {
         <Route path="/" element={<Dashboard />} />
         <Route path="/students" element={<Students />} />
         <Route path="/courses" element={<Courses />} />
+        <Route path="/instructors" element={<Instructors />} />
+        <Route path="/enrollments" element={<Enrollments />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

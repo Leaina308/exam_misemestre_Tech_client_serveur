@@ -505,7 +505,7 @@ textarea {
 /* ---------- Tableau de bord ---------- */
 .ledger {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(4, 1fr);
   margin-bottom: 32px;
   border: 1px solid var(--ink);
 }
@@ -539,7 +539,7 @@ textarea {
 }
 
 .ledger-value {
-  font-size: 84px;
+  font-size: 68px;
   line-height: 0.95;
   font-variant-numeric: tabular-nums;
 }
